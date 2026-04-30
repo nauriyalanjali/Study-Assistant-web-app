@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}StudyHub AI{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% if session.user_id %}
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">⚡</span>
+      <span class="logo-text">StudyHub<span class="logo-ai">AI</span></span>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar">{{ user.avatar if user else '🎓' }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ user.username if user else 'User' }}</div>
+        <div class="user-level">Lv.{{ user.level if user else 1 }} Scholar</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="/dashboard" class="nav-item {% if request.path == '/dashboard' %}active{% endif %}">
+        <span class="nav-icon">📊</span><span>Dashboard</span>
+      </a>
+      <a href="/chatbot" class="nav-item {% if request.path == '/chatbot' %}active{% endif %}">
+        <span class="nav-icon">🤖</span><span>AI Chatbot</span>
+      </a>
+      <a href="/quiz" class="nav-item {% if request.path == '/quiz' %}active{% endif %}">
+        <span class="nav-icon">🎯</span><span>Quiz Arena</span>
+      </a>
+      <a href="/planner" class="nav-item {% if request.path == '/planner' %}active{% endif %}">
+        <span class="nav-icon">📅</span><span>Study Planner</span>
+      </a>
+      <a href="/notes" class="nav-item {% if request.path == '/notes' %}active{% endif %}">
+        <span class="nav-icon">📝</span><span>Smart Notes</span>
+      </a>
+      <a href="/leaderboard" class="nav-item {% if request.path == '/leaderboard' %}active{% endif %}">
+        <span class="nav-icon">🏆</span><span>Leaderboard</span>
+      </a>
+    </nav>
+    <a href="/logout" class="nav-logout">
+      <span>🚪</span><span>Logout</span>
+    </a>
+  </nav>
+  <div class="main-content">
+    <div class="top-bar">
+      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <div class="xp-bar-wrap">
+        <span class="xp-label">XP</span>
+        <div class="xp-track">
+          <div class="xp-fill" id="xpFill" style="width:{{ (user.xp / (100 * user.level**2) * 100)|round(1) if user else 0 }}%"></div>
+        </div>
+        <span class="xp-num" id="xpNum">{{ user.xp if user else 0 }}</span>
+      </div>
+    </div>
+    {% block content %}{% endblock %}
+  </div>
+  {% else %}
+    {% block noauth %}{% endblock %}
+  {% endif %}
+
+  <div class="toast" id="toast"></div>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

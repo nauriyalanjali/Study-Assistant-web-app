@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Study Planner – StudyHub AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">📅 Smart Study Planner</h1>
+    <p class="page-sub">ML-powered schedule using Spaced Repetition + Pomodoro Technique</p>
+  </div>
+</div>
+
+<div class="planner-layout">
+  <div class="planner-form-card">
+    <h3>⚙️ Configure Your Plan</h3>
+
+    <div class="form-group">
+      <label>Subjects / Topics</label>
+      <div class="subject-input-row">
+        <input type="text" id="subjectInput" class="form-input" placeholder="Type a subject and press Add" onkeydown="if(event.key==='Enter')addSubject()"/>
+        <button class="btn btn-primary" onclick="addSubject()">+ Add</button>
+      </div>
+      <div id="subjectTags" class="subject-tags"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Hours per Day: <span id="hoursLabel">3</span>h</label>
+      <input type="range" class="range-input" id="hoursRange" min="1" max="10" value="3"
+             oninput="document.getElementById('hoursLabel').textContent=this.value"/>
+    </div>
+
+    <div class="form-group">
+      <label>Days until Exam: <span id="daysLabel">7</span></label>
+      <input type="range" class="range-input" id="daysRange" min="1" max="30" value="7"
+             oninput="document.getElementById('daysLabel').textContent=this.value"/>
+    </div>
+
+    <div class="form-group">
+      <label>Difficulty Level</label>
+      <div class="difficulty-btns">
+        <button class="diff-btn" data-d="Easy" onclick="selectDiff(this)">🟢 Easy</button>
+        <button class="diff-btn active" data-d="Medium" onclick="selectDiff(this)">🟡 Medium</button>
+        <button class="diff-btn" data-d="Hard" onclick="selectDiff(this)">🔴 Hard</button>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-full" onclick="generatePlan()">🧠 Generate AI Plan</button>
+
+    <div class="ml-explainer">
+      <h4>🔬 ML Algorithm Used</h4>
+      <ul>
+        <li>📐 Weighted scheduling by difficulty</li>
+        <li>🔄 Spaced Repetition (review on days 2, 4, 7)</li>
+        <li>⏱ Pomodoro Technique (25+5 min cycles)</li>
+        <li>🧪 Active Recall quiz every 3rd day</li>
+        <li>📊 Time allocation proportional to subject count</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="plan-output" id="planOutput" style="display:none">
+    <div class="plan-header">
+      <h3>📋 Your AI Study Plan</h3>
+      <div class="plan-meta" id="planMeta"></div>
+    </div>
+    <div id="planCards"></div>
+    <div class="tips-box" id="tipsBox"></div>
+  </div>
+</div>
+
+<script>
+let subjects=[], difficulty='Medium';
+
+function addSubject(){
+  const inp=document.getElementById('subjectInput');
+  const val=inp.value.trim();
+  if(!val||subjects.includes(val)) return;
+  subjects.push(val);
+  renderTags();
+  inp.value='';
+}
+
+function renderTags(){
+  const container=document.getElementById('subjectTags');
+  container.innerHTML='';
+  subjects.forEach((s,i)=>{
+    const tag=document.createElement('div');
+    tag.className='subject-tag';
+    tag.innerHTML=`${s}<button onclick="removeSubject(${i})">✕</button>`;
+    container.appendChild(tag);
+  });
+}
+
+function removeSubject(i){ subjects.splice(i,1); renderTags(); }
+
+function selectDiff(btn){
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); difficulty=btn.dataset.d;
+}
+
+async function generatePlan(){
+  if(!subjects.length){ showToast('⚠️ Add at least one subject!'); return; }
+  const hours=document.getElementById('hoursRange').value;
+  const days=document.getElementById('daysRange').value;
+  const btn=document.querySelector('.planner-form-card .btn-full');
+  btn.textContent='⏳ Generating…'; btn.disabled=true;
+
+  const res=await fetch('/api/planner/generate',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({subjects,hours_per_day:hours,exam_days:days,difficulty})});
+  const data=await res.json();
+  btn.textContent='🧠 Generate AI Plan'; btn.disabled=false;
+
+  if(data.error){ showToast(data.error); return; }
+  renderPlan(data);
+  showToast('✅ Plan generated! +10 XP');
+}
+
+function renderPlan(data){
+  const out=document.getElementById('planOutput');
+  out.style.display='block';
+  document.getElementById('planMeta').innerHTML=`<span>📚 ${subjects.length} subject(s)</span><span>⏱ ${data.total_hours}h total</span><span>🎯 ${difficulty}</span>`;
+
+  const cards=document.getElementById('planCards');
+  cards.innerHTML='';
+  data.plan.forEach(day=>{
+    const card=document.createElement('div');
+    card.className='day-card';
+    let tasksHTML=day.tasks.map(t=>{
+      const icons={'study':'📖','review':'🔄','quiz':'🎯'};
+      return `<div class="task-item task-${t.type}">
+        <span class="task-icon">${icons[t.type]||'📌'}</span>
+        <div><strong>${t.subject}</strong><br><small>${t.duration} · ${t.technique}</small></div>
+      </div>`;
+    }).join('');
+    card.innerHTML=`<div class="day-header"><span class="day-num">Day ${day.day}</span><span class="day-date">${day.date}</span></div>${tasksHTML}`;
+    cards.appendChild(card);
+  });
+
+  const tips=document.getElementById('tipsBox');
+  tips.innerHTML='<h4>💡 AI Study Tips</h4>'+data.tips.map(t=>`<div class="tip-item">${t}</div>`).join('');
+  out.scrollIntoView({behavior:'smooth'});
+}
+</script>
+{% endblock %}

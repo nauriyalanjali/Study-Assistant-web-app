@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block noauth %}
+<div class="auth-page">
+  <div class="auth-bg">
+    <div class="orb orb1"></div><div class="orb orb2"></div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-logo"><span>⚡</span> StudyHub<span style="color:var(--accent)">AI</span></div>
+    <h2 class="auth-title">{% if mode == 'login' %}Welcome Back!{% else %}Create Account{% endif %}</h2>
+    <p class="auth-sub">{% if mode == 'login' %}Continue your learning journey{% else %}Start your AI-powered study journey{% endif %}</p>
+
+    <form id="authForm" class="auth-form">
+      {% if mode == 'signup' %}
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="username" placeholder="Choose a username" required />
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="your@email.com" required />
+      </div>
+      {% else %}
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="username" placeholder="Your username" required />
+      </div>
+      {% endif %}
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" required />
+      </div>
+      <div class="error-msg" id="errorMsg"></div>
+      <button type="submit" class="btn btn-primary btn-full">
+        {% if mode == 'login' %}Login →{% else %}Create Account →{% endif %}
+      </button>
+    </form>
+
+    <p class="auth-switch">
+      {% if mode == 'login' %}
+        Don't have an account? <a href="/signup">Sign up free</a>
+      {% else %}
+        Already have an account? <a href="/login">Login</a>
+      {% endif %}
+    </p>
+    <div class="demo-hint">
+      <span>🚀 Demo:</span> username: <code>demo</code> / password: <code>demo123</code>
+    </div>
+  </div>
+</div>
+<script>
+document.getElementById('authForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button');
+  btn.textContent = 'Please wait…'; btn.disabled = true;
+  const body = {
+    username: document.getElementById('username').value,
+    password: document.getElementById('password').value,
+  };
+  {% if mode == 'signup' %}
+  body.email = document.getElementById('email').value;
+  {% endif %}
+  const res = await fetch('/{{ mode }}', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (data.success) {
+    window.location.href = '/dashboard';
+  } else {
+    document.getElementById('errorMsg').textContent = data.error || 'Something went wrong';
+    btn.textContent = '{% if mode == "login" %}Login →{% else %}Create Account →{% endif %}';
+    btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}

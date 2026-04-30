@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard – StudyHub AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🏆 Leaderboard</h1>
+    <p class="page-sub">Compete with fellow scholars. Earn XP through quizzes, sessions, and summaries.</p>
+  </div>
+</div>
+
+{% if users %}
+<!-- Top 3 Podium -->
+<div class="podium">
+  {% if users|length >= 2 %}
+  <div class="podium-place second">
+    <div class="podium-avatar">{{ users[1].avatar }}</div>
+    <div class="podium-name">{{ users[1].username }}</div>
+    <div class="podium-level">Lv.{{ users[1].level }}</div>
+    <div class="podium-block">2</div>
+  </div>
+  {% endif %}
+  <div class="podium-place first">
+    <div class="podium-crown">👑</div>
+    <div class="podium-avatar">{{ users[0].avatar }}</div>
+    <div class="podium-name">{{ users[0].username }}</div>
+    <div class="podium-level">Lv.{{ users[0].level }}</div>
+    <div class="podium-block">1</div>
+  </div>
+  {% if users|length >= 3 %}
+  <div class="podium-place third">
+    <div class="podium-avatar">{{ users[2].avatar }}</div>
+    <div class="podium-name">{{ users[2].username }}</div>
+    <div class="podium-level">Lv.{{ users[2].level }}</div>
+    <div class="podium-block">3</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Full Table -->
+<div class="leaderboard-table-wrap">
+  <table class="leaderboard-table">
+    <thead>
+      <tr><th>#</th><th>Scholar</th><th>Level</th><th>XP</th><th>Badge</th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr class="{% if u.id == current_user.id %}my-row{% endif %}">
+        <td>
+          {% if loop.index == 1 %}<span class="rank-medal">🥇</span>
+          {% elif loop.index == 2 %}<span class="rank-medal">🥈</span>
+          {% elif loop.index == 3 %}<span class="rank-medal">🥉</span>
+          {% else %}<span class="rank-num">{{ loop.index }}</span>{% endif %}
+        </td>
+        <td>
+          <div class="lb-user">
+            <span class="lb-avatar">{{ u.avatar }}</span>
+            <span>{{ u.username }}{% if u.id == current_user.id %} <span class="you-tag">YOU</span>{% endif %}</span>
+          </div>
+        </td>
+        <td><span class="level-badge">Lv.{{ u.level }}</span></td>
+        <td><span class="xp-chip">⚡ {{ u.xp }}</span></td>
+        <td>
+          {% if u.level >= 10 %}<span class="badge-chip">🐉 Dragon</span>
+          {% elif u.level >= 7 %}<span class="badge-chip">⚡ Elite</span>
+          {% elif u.level >= 5 %}<span class="badge-chip">🌟 Expert</span>
+          {% elif u.level >= 3 %}<span class="badge-chip">🎓 Scholar</span>
+          {% else %}<span class="badge-chip">📚 Novice</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state" style="margin:3rem auto;max-width:400px;text-align:center">
+  <div style="font-size:4rem">🏆</div>
+  <h3>No scholars yet!</h3>
+  <p>Be the first to earn XP.</p>
+</div>
+{% endif %}
+
+<div class="xp-guide">
+  <h3>⚡ How to Earn XP</h3>
+  <div class="xp-guide-grid">
+    <div class="xp-item">🤖 Chat Question<span>+2 XP</span></div>
+    <div class="xp-item">🎯 Quiz (per correct)<span>+10 XP</span></div>
+    <div class="xp-item">📝 Summarise Notes<span>+5 XP</span></div>
+    <div class="xp-item">📅 Generate Plan<span>+10 XP</span></div>
+    <div class="xp-item">⏱ Study Session<span>+1 XP/5min</span></div>
+    <div class="xp-item">🏆 Level Up<span>100×Level² XP</span></div>
+  </div>
+</div>
+{% endblock %}

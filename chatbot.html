@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}AI Chatbot – StudyHub AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🤖 AI Study Chatbot</h1>
+    <p class="page-sub">Powered by NLP · TF-IDF Sentence Ranking · Offline Knowledge Engine</p>
+  </div>
+</div>
+
+<div class="chat-layout">
+  <div class="chat-sidebar">
+    <h4>💡 Try asking:</h4>
+    <div class="suggestions">
+      <button class="suggestion-btn" onclick="ask('What is machine learning?')">What is machine learning?</button>
+      <button class="suggestion-btn" onclick="ask('Explain recursion in algorithms')">Explain recursion</button>
+      <button class="suggestion-btn" onclick="ask('How does TCP work in networking?')">How does TCP work?</button>
+      <button class="suggestion-btn" onclick="ask('What is overfitting?')">What is overfitting?</button>
+      <button class="suggestion-btn" onclick="ask('Explain binary search tree')">Binary Search Tree</button>
+      <button class="suggestion-btn" onclick="ask('What is normalisation in database?')">Database Normalisation</button>
+      <button class="suggestion-btn" onclick="ask('Explain Python decorators')">Python Decorators</button>
+      <button class="suggestion-btn" onclick="ask('What is gradient descent?')">Gradient Descent</button>
+      <button class="suggestion-btn" onclick="ask('Explain operating system processes')">OS Processes</button>
+    </div>
+    <div class="ai-info">
+      <h4>🧠 How it works</h4>
+      <p>This chatbot uses <strong>TF-IDF</strong> (Term Frequency-Inverse Document Frequency) to rank sentences from a curated knowledge base. It tokenises your query, removes stop words, matches topics, and returns the top-scored facts.</p>
+    </div>
+  </div>
+
+  <div class="chat-main">
+    <div class="ai-status-bar" id="aiStatusBar">
+      🔄 Checking AI status…
+    </div>
+    <div class="chat-window" id="chatWindow">
+      <div class="chat-msg bot-msg">
+        <div class="msg-avatar">🤖</div>
+        <div class="msg-bubble">
+          <p>Hello! 👋 I'm <strong>StudyHub AI</strong>, your intelligent study assistant.</p>
+          <p>Ask me anything about: Python, Machine Learning, Data Structures, Algorithms, Networking, Databases, Operating Systems, Mathematics, or Web Development!</p>
+          <p>Each question earns you <strong>+2 XP</strong> 🎓</p>
+        </div>
+      </div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" class="chat-input" placeholder="Ask a study question…" onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button class="btn btn-primary chat-send" onclick="sendMessage()">Send ➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Check real AI status on load
+(async()=>{
+  const res = await fetch('/api/ai-status');
+  const d   = await res.json();
+  const bar = document.getElementById('aiStatusBar');
+  if(d.real_ai){
+    bar.className='ai-status-bar real';
+    bar.innerHTML='✨ <strong>Claude AI Active</strong> (claude-sonnet-4-20250514) — Real AI responses enabled';
+  } else {
+    bar.className='ai-status-bar offline';
+    bar.innerHTML='🧠 <strong>Offline NLP Mode</strong> — Add your Anthropic API key in app.py for real Claude AI';
+  }
+})();
+
+function ask(q){ document.getElementById('chatInput').value=q; sendMessage(); }
+
+async function sendMessage(){
+  const input=document.getElementById('chatInput');
+  const msg=input.value.trim();
+  if(!msg) return;
+  appendMsg(msg,'user');
+  input.value='';
+  appendTyping();
+  const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})});
+  const d=await res.json();
+  removeTyping();
+  appendMsg(d.response||d.error,'bot', d);
+}
+
+function appendMsg(text,role,extra={}){
+  const w=document.getElementById('chatWindow');
+  const div=document.createElement('div');
+  div.className=`chat-msg ${role}-msg`;
+  const avatar=document.createElement('div');
+  avatar.className='msg-avatar';
+  avatar.textContent=role==='bot'?'🤖':'{{ user.avatar }}';
+  const bubble=document.createElement('div');
+  bubble.className='msg-bubble';
+  // parse **bold** and newlines
+  bubble.innerHTML=text.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+  if(extra && extra.real_ai){
+    const badge=document.createElement('span');
+    badge.className='ai-badge'; badge.textContent='✨ Claude AI';
+    bubble.appendChild(badge);
+  }
+  if(role==='bot') div.appendChild(avatar);
+  div.appendChild(bubble);
+  if(role==='user') div.appendChild(avatar);
+  w.appendChild(div);
+  w.scrollTop=w.scrollHeight;
+}
+
+function appendTyping(){
+  const w=document.getElementById('chatWindow');
+  const div=document.createElement('div');
+  div.className='chat-msg bot-msg typing-wrap';
+  div.id='typingIndicator';
+  div.innerHTML='<div class="msg-avatar">🤖</div><div class="msg-bubble typing"><span></span><span></span><span></span></div>';
+  w.appendChild(div);
+  w.scrollTop=w.scrollHeight;
+}
+
+function removeTyping(){
+  const t=document.getElementById('typingIndicator');
+  if(t) t.remove();
+}
+</script>
+{% endblock %}

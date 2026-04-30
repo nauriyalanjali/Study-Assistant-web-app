@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block noauth %}
+<div class="landing">
+  <div class="landing-bg">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+  <nav class="landing-nav">
+    <div class="logo-wrap"><span>⚡</span> StudyHub<span style="color:var(--accent)">AI</span></div>
+    <div>
+      <a href="/login" class="btn btn-ghost">Login</a>
+      <a href="/signup" class="btn btn-primary">Get Started</a>
+    </div>
+  </nav>
+  <section class="hero">
+    <div class="hero-badge">🚀 AI-Powered Learning Platform</div>
+    <h1 class="hero-title">Study Smarter<br>with <span class="gradient-text">Artificial Intelligence</span></h1>
+    <p class="hero-sub">An intelligent study companion with AI chatbot, smart quiz generation, ML-based study planner, notes summariser, and gamified progress tracking.</p>
+    <div class="hero-actions">
+      <a href="/signup" class="btn btn-primary btn-lg">Start Learning Free →</a>
+      <a href="/login" class="btn btn-ghost btn-lg">Demo Login</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-pill">🤖 AI Chatbot</div>
+      <div class="stat-pill">📊 ML Planner</div>
+      <div class="stat-pill">🎯 Quiz Arena</div>
+      <div class="stat-pill">📝 Notes AI</div>
+      <div class="stat-pill">🏆 Leaderboard</div>
+    </div>
+  </section>
+  <section class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <h3>AI Study Chatbot</h3>
+      <p>Ask any CS or maths question. Our NLP engine finds the best answer from a curated knowledge base using TF-IDF scoring.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📅</div>
+      <h3>ML Study Planner</h3>
+      <p>Input your subjects and exam date. Our algorithm generates a Pomodoro + Spaced Repetition schedule tailored to your difficulty level.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎯</div>
+      <h3>Quiz Generator</h3>
+      <p>AI generates topic-specific MCQs with instant feedback, explanations, and XP rewards to make revision engaging.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📝</div>
+      <h3>Notes Summariser</h3>
+      <p>Paste your lecture notes and get an extractive summary using sentence scoring and keyword extraction in seconds.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Progress Dashboard</h3>
+      <p>Visual charts track your study time, quiz scores, XP growth, and give AI-powered topic recommendations.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🏆</div>
+      <h3>Leaderboard</h3>
+      <p>Compete with peers. Earn XP through study sessions, quizzes, and summaries. Level up your scholar rank.</p>
+    </div>
+  </section>
+  <footer class="landing-footer">
+    <p>Built with Python · Flask · SQLite · NLP · ML · ❤️ | StudyHub AI — Final Year Project</p>
+  </footer>
+</div>
+{% endblock %}

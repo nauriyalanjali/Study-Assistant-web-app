@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Quiz Arena – StudyHub AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🎯 Quiz Arena</h1>
+    <p class="page-sub">AI-generated MCQs with instant feedback and XP rewards</p>
+  </div>
+</div>
+
+<!-- Setup Screen -->
+<div id="setupScreen" class="quiz-setup">
+  <div class="setup-card">
+    <h2>Choose Your Topic</h2>
+    <div class="topic-grid">
+      <button class="topic-btn" data-topic="python" onclick="selectTopic(this)">🐍 Python</button>
+      <button class="topic-btn" data-topic="machine learning" onclick="selectTopic(this)">🤖 Machine Learning</button>
+      <button class="topic-btn" data-topic="data structures" onclick="selectTopic(this)">🌲 Data Structures</button>
+      <button class="topic-btn" data-topic="algorithms" onclick="selectTopic(this)">⚙️ Algorithms</button>
+      <button class="topic-btn" data-topic="networking" onclick="selectTopic(this)">🌐 Networking</button>
+      <button class="topic-btn" data-topic="database" onclick="selectTopic(this)">🗄️ Database</button>
+    </div>
+    <div class="setup-options">
+      <label>Number of Questions:</label>
+      <div class="num-selector">
+        <button class="num-btn active" data-num="3" onclick="selectNum(this)">3</button>
+        <button class="num-btn" data-num="5" onclick="selectNum(this)">5</button>
+        <button class="num-btn" data-num="8" onclick="selectNum(this)">8</button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-lg" onclick="startQuiz()">🚀 Start Quiz</button>
+  </div>
+</div>
+
+<!-- Quiz Screen -->
+<div id="quizScreen" style="display:none">
+  <div class="quiz-progress">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span id="progressText">1/5</span>
+    <span id="scoreDisplay">Score: 0</span>
+  </div>
+  <div class="quiz-card" id="quizCard">
+    <div class="question-num" id="questionNum">Question 1</div>
+    <div class="question-text" id="questionText"></div>
+    <div class="options-grid" id="optionsGrid"></div>
+    <div class="explanation-box" id="explanationBox" style="display:none"></div>
+    <button class="btn btn-primary" id="nextBtn" style="display:none;margin-top:1rem" onclick="nextQuestion()">Next →</button>
+  </div>
+</div>
+
+<!-- Results Screen -->
+<div id="resultsScreen" style="display:none">
+  <div class="results-card">
+    <div class="result-emoji" id="resultEmoji">🎉</div>
+    <h2 id="resultTitle">Quiz Complete!</h2>
+    <div class="result-score" id="resultScore">0/5</div>
+    <div class="result-pct" id="resultPct">0%</div>
+    <div class="xp-reward" id="xpReward">+0 XP Earned!</div>
+    <div class="result-analysis" id="resultAnalysis"></div>
+    <div style="display:flex;gap:1rem;justify-content:center;margin-top:1.5rem">
+      <button class="btn btn-primary" onclick="restart()">🔄 Try Again</button>
+      <a href="/quiz" class="btn btn-ghost">Choose New Topic</a>
+    </div>
+  </div>
+</div>
+
+<script>
+let questions=[], current=0, score=0, selectedTopic='python', numQ=3, answered=false;
+
+function selectTopic(btn){
+  document.querySelectorAll('.topic-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedTopic=btn.dataset.topic;
+}
+function selectNum(btn){
+  document.querySelectorAll('.num-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  numQ=parseInt(btn.dataset.num);
+}
+
+async function startQuiz(){
+  const res=await fetch('/api/quiz/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:selectedTopic,num_questions:numQ})});
+  const d=await res.json();
+  questions=d.questions; current=0; score=0;
+  document.getElementById('setupScreen').style.display='none';
+  document.getElementById('quizScreen').style.display='block';
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q=questions[current];
+  answered=false;
+  document.getElementById('questionNum').textContent=`Question ${current+1} of ${questions.length}`;
+  document.getElementById('questionText').textContent=q.q;
+  document.getElementById('progressFill').style.width=`${(current/questions.length)*100}%`;
+  document.getElementById('progressText').textContent=`${current+1}/${questions.length}`;
+  document.getElementById('scoreDisplay').textContent=`Score: ${score}`;
+  document.getElementById('explanationBox').style.display='none';
+  document.getElementById('nextBtn').style.display='none';
+  const grid=document.getElementById('optionsGrid');
+  grid.innerHTML='';
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn'; btn.textContent=`${String.fromCharCode(65+i)}. ${opt}`;
+    btn.onclick=()=>selectAnswer(i,q.answer,q.explanation);
+    grid.appendChild(btn);
+  });
+}
+
+function selectAnswer(chosen,correct,explanation){
+  if(answered) return; answered=true;
+  const btns=document.querySelectorAll('.option-btn');
+  btns.forEach((b,i)=>{
+    b.disabled=true;
+    if(i===correct) b.classList.add('correct');
+    else if(i===chosen) b.classList.add('wrong');
+  });
+  const expBox=document.getElementById('explanationBox');
+  expBox.style.display='block';
+  if(chosen===correct){
+    score++;
+    expBox.className='explanation-box correct-exp';
+    expBox.innerHTML=`✅ Correct! ${explanation}`;
+  } else {
+    expBox.className='explanation-box wrong-exp';
+    expBox.innerHTML=`❌ Incorrect. ${explanation}`;
+  }
+  document.getElementById('nextBtn').style.display='inline-block';
+  if(current===questions.length-1) document.getElementById('nextBtn').textContent='Finish 🏁';
+}
+
+function nextQuestion(){
+  current++;
+  if(current>=questions.length){ showResults(); return; }
+  renderQuestion();
+}
+
+async function showResults(){
+  document.getElementById('quizScreen').style.display='none';
+  document.getElementById('resultsScreen').style.display='block';
+  const pct=Math.round(score/questions.length*100);
+  document.getElementById('resultScore').textContent=`${score}/${questions.length}`;
+  document.getElementById('resultPct').textContent=`${pct}%`;
+  const emojis=['😔','😐','🙂','😊','🎉','🏆'];
+  document.getElementById('resultEmoji').textContent=emojis[Math.floor(pct/20)];
+  let title='Good effort!';
+  if(pct>=90) title='Outstanding! 🏆'; else if(pct>=70) title='Well done! 🎓'; else if(pct>=50) title='Keep practising! 📚';
+  document.getElementById('resultTitle').textContent=title;
+
+  const res=await fetch('/api/quiz/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:selectedTopic,score,total:questions.length})});
+  const d=await res.json();
+  document.getElementById('xpReward').textContent=`+${d.xp_earned} XP Earned! (Level ${d.level})`;
+
+  const analysis=pct>=70?'Excellent understanding! 🌟 Try a harder topic next.':'Review the topic in the chatbot for better understanding.';
+  document.getElementById('resultAnalysis').textContent=analysis;
+}
+
+function restart(){ current=0; score=0; document.getElementById('resultsScreen').style.display='none'; document.getElementById('quizScreen').style.display='block'; renderQuestion(); }
+</script>
+{% endblock %}
